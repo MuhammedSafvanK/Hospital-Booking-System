@@ -7,4 +7,5 @@ urlpatterns = [
     path('doctors/', views.doctors, name='doctors'),
     path('department/', views.department, name='department'),
     path('contact/', views.contact, name='contact'),
+    path('chat/', views.chat, name='chat'),
 ]

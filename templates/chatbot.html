@@ -1,0 +1,65 @@
+<button id="chat-toggle" type="button" class="btn btn-primary">Chat with us</button>
+
+<div id="chat-box" class="card shadow" hidden>
+  <div class="card-header bg-primary text-white">Hospital Assistant</div>
+  <div id="chat-log" class="card-body">
+    <p><b>Bot:</b> Hi! Ask me about departments, doctors or booking.
+    Please don't share personal or medical details.</p>
+  </div>
+  <form id="chat-form" class="card-footer d-flex gap-2">
+    {% csrf_token %}
+    <input id="chat-input" class="form-control" maxlength="500" placeholder="Type a message" required>
+    <button class="btn btn-primary">Send</button>
+  </form>
+</div>
+
+<style>
+  #chat-toggle { position: fixed; right: 20px; bottom: 90px; z-index: 1050; }
+  #chat-box { position: fixed; right: 20px; bottom: 140px; width: min(340px, 90vw); z-index: 1050; }
+  #chat-log { height: min(300px, 40vh); overflow-y: auto; white-space: pre-wrap; }
+</style>
+
+<script>
+(() => {
+  const box = document.getElementById('chat-box');
+  const log = document.getElementById('chat-log');
+  const form = document.getElementById('chat-form');
+  const input = document.getElementById('chat-input');
+  const send = form.querySelector('button');
+
+  document.getElementById('chat-toggle').onclick = () => { box.hidden = !box.hidden; };
+
+  function add(who, text) {
+    const p = document.createElement('p');
+    p.textContent = `${who}: ${text}`;  
+    log.appendChild(p);
+    log.scrollTop = log.scrollHeight;
+    return p;
+  }
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const message = input.value.trim();
+    if (!message) return;
+    add('You', message);
+    input.value = '';
+    send.disabled = true;
+    const waiting = add('Bot', 'Typing...');
+    try {
+      const res = await fetch("{% url 'chat' %}", {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': form.querySelector('[name=csrfmiddlewaretoken]').value,
+        },
+        body: JSON.stringify({ message }),
+      });
+      const data = await res.json();
+      waiting.textContent = `Bot: ${data.reply}`;
+    } catch {
+      waiting.textContent = 'Bot: Something went wrong. Please try again.';
+    }
+    send.disabled = false;
+  };
+})();
+</script>
